@@ -58,7 +58,7 @@ export const Footer: React.FC = () => {
 
         <div className="mt-10 flex flex-col-reverse items-center gap-6 border-t border-white/10 pt-7 sm:flex-row sm:items-center sm:justify-between">
           <p className="text-xs text-white/35 text-center sm:text-left">
-            © {year} Rodica Maria Chiriches — Cabinet de Psihologie. {t.footer.rights}
+            © {year} Maria Chiriches — Cabinet de Psihologie. {t.footer.rights}
           </p>
 
           <a
