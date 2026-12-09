@@ -62,8 +62,9 @@ export const LEGAL_PAGES: Record<LegalSlug, { title: string; body: React.ReactNo
 
         <H2>4. Programări și anulări</H2>
         <P>
-          Programările se pot face prin formularul de pe site. După confirmare, puteți folosi linkul primit prin
-          e-mail pentru reprogramare sau anulare. Ne puteți contacta și telefonic sau prin WhatsApp.
+          Programările se pot face prin formularul de pe site. De pe dispozitivul folosit la programare, puteți
+          reveni pe site și utiliza butonul „Gestionează programarea" pentru reprogramare sau anulare. Ne puteți
+          contacta și telefonic sau prin WhatsApp.
         </P>
 
         <H2>5. Proprietate intelectuală</H2>
@@ -119,7 +120,7 @@ export const LEGAL_PAGES: Record<LegalSlug, { title: string; body: React.ReactNo
         <Ul>
           <li>Nume</li>
           <li>Număr de telefon</li>
-          <li>Adresă de e-mail (pentru solicitările de programare și, dacă este folosit, formularul de contact)</li>
+          <li>Adresă de e-mail (dacă este folosit formularul de contact)</li>
           <li>Limba preferată pentru ședință</li>
           <li>Data și ora solicitate pentru programare</li>
           <li>Orice mesaj sau context transmis voluntar în formular</li>
@@ -144,7 +145,7 @@ export const LEGAL_PAGES: Record<LegalSlug, { title: string; body: React.ReactNo
         </P>
 
         <H2>5. Cui sunt transmise datele</H2>
-        <P>Datele transmise prin formularul de programare sunt stocate într-o bază de date securizată, găzduită de furnizorul de servicii cloud Supabase. Adresa de e-mail și notificările legate de programare sunt procesate prin serviciul de transmitere a e-mailurilor Resend. Nu vindem și nu partajăm datele dumneavoastră cu terți în scopuri de marketing.</P>
+        <P>Datele transmise prin formularul de programare sunt stocate într-o bază de date securizată, găzduită de furnizorul de servicii cloud Supabase. Pentru notificările către cabinet, detaliile necesare despre programare sunt transmise prin serviciul de e-mail Resend. Nu vindem și nu partajăm datele dumneavoastră cu terți în scopuri de marketing.</P>
         <P>
           Dacă alegeți să comunicați prin WhatsApp, mesajele transmise sunt supuse politicii de confidențialitate a
           Meta/WhatsApp, asupra căreia nu avem control.

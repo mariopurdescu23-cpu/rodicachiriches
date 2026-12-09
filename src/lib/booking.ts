@@ -16,6 +16,35 @@ export const TIME_SLOTS = [
 ]
 
 export const BOOKING_TIME_ZONE = 'Europe/Bucharest'
+const SAVED_BOOKING_TOKENS_KEY = 'rodica_booking_tokens_v1'
+
+export function createBookingToken(): string {
+  const bytes = crypto.getRandomValues(new Uint8Array(32))
+  return Array.from(bytes, (byte) => byte.toString(16).padStart(2, '0')).join('')
+}
+
+export function getSavedBookingTokens(): string[] {
+  try {
+    const values = JSON.parse(localStorage.getItem(SAVED_BOOKING_TOKENS_KEY) ?? '[]')
+    return Array.isArray(values) ? values.filter((value): value is string => /^[a-f0-9]{64}$/i.test(value)) : []
+  } catch {
+    return []
+  }
+}
+
+export function saveBookingToken(token: string): string[] {
+  const tokens = [...new Set([...getSavedBookingTokens(), token])]
+  localStorage.setItem(SAVED_BOOKING_TOKENS_KEY, JSON.stringify(tokens))
+  window.dispatchEvent(new Event('booking-tokens-updated'))
+  return tokens
+}
+
+export function removeBookingToken(token: string): string[] {
+  const tokens = getSavedBookingTokens().filter((saved) => saved !== token)
+  localStorage.setItem(SAVED_BOOKING_TOKENS_KEY, JSON.stringify(tokens))
+  window.dispatchEvent(new Event('booking-tokens-updated'))
+  return tokens
+}
 
 function romaniaParts(date = new Date()) {
   const parts = new Intl.DateTimeFormat('en-CA', {

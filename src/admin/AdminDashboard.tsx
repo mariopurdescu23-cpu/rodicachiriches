@@ -7,7 +7,6 @@ import {
   updateBookingNotes,
   deleteBooking,
   subscribeToAllChanges,
-  sendCustomerManagementEmail,
 } from '../lib/bookingApi'
 import { AdminAvailability } from './AdminAvailability'
 import { formatDateKeyLabel } from '../lib/booking'
@@ -70,15 +69,7 @@ export const AdminDashboard: React.FC<{ email: string }> = ({ email }) => {
       setNotice('Nu am putut actualiza programarea. Încearcă din nou.')
       return
     }
-    if (status === 'confirmed') await handleSendManagementEmail(id)
     refresh()
-  }
-
-  const handleSendManagementEmail = async (id: string) => {
-    const { error } = await sendCustomerManagementEmail(id)
-    setNotice(error
-      ? 'Programarea a fost salvată, dar e-mailul nu a putut fi trimis. Verifică setările de e-mail.'
-      : 'E-mailul cu linkul de reprogramare a fost trimis clientului.')
   }
 
   const handleSaveNotes = async (id: string) => {
@@ -203,14 +194,6 @@ export const AdminDashboard: React.FC<{ email: string }> = ({ email }) => {
                             Anulează (eliberează ora)
                           </button>
                         )}
-                        {b.status === 'confirmed' && b.email && (
-                          <button
-                            onClick={() => handleSendManagementEmail(b.id)}
-                            className="rounded-full border border-purple/20 px-3.5 py-1.5 text-xs font-semibold text-purple transition-colors hover:bg-purple/5"
-                          >
-                            Trimite link clientului
-                          </button>
-                        )}
                         <button
                           onClick={() => handleDelete(b.id)}
                           className="rounded-full px-3.5 py-1.5 text-xs font-semibold text-purple/70 transition-colors hover:bg-purple/10"
@@ -224,7 +207,6 @@ export const AdminDashboard: React.FC<{ email: string }> = ({ email }) => {
                       <a href={`tel:${b.phone}`} className="text-ink/70 hover:text-purple">
                         📞 {b.phone}
                       </a>
-                      {b.email && <a href={`mailto:${b.email}`} className="text-ink/70 hover:text-purple">{b.email}</a>}
                       {b.message && <p className="text-ink/60 sm:col-span-2">„{b.message}"</p>}
                     </div>
 

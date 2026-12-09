@@ -6,6 +6,7 @@ import {
   getDefaultBookingDate,
   getRomaniaToday,
   isRomaniaSlotInPast,
+  removeBookingToken,
 } from '../lib/booking'
 import {
   CustomerBooking,
@@ -93,11 +94,12 @@ const ManageBooking: React.FC = () => {
     }
     if (result.booking) setBooking(result.booking)
     setSelectedTime(null)
+    if (action === 'cancel') removeBookingToken(token)
     setMessage(action === 'cancel'
       ? 'Programarea a fost anulată. Am eliberat intervalul ales.'
       : result.notificationSent === false
-      ? 'Programarea a fost reprogramată, dar e-mailul de confirmare nu a putut fi trimis. Te rugăm să contactezi cabinetul.'
-      : 'Programarea a fost reprogramată. Vei primi un e-mail cu actualizarea.')
+      ? 'Programarea a fost reprogramată, dar cabinetul nu a putut primi notificarea e-mail.'
+      : 'Programarea a fost reprogramată. Cabinetul a fost notificat.')
   }
 
   return (
@@ -112,10 +114,10 @@ const ManageBooking: React.FC = () => {
             <div className="mt-6 rounded-2xl bg-mist p-5 text-sm text-ink/70">
               <p><strong>{booking.name}</strong></p>
               <p className="mt-1">{formatDateKeyLabel(booking.date)} · {booking.time} · ora României</p>
-              <p className="mt-1">Status: {booking.status === 'confirmed' ? 'confirmată' : booking.status}</p>
+              <p className="mt-1">Status: {booking.status === 'confirmed' ? 'confirmată' : booking.status === 'new' ? 'în așteptarea confirmării' : booking.status}</p>
             </div>
-            {booking.status !== 'confirmed' ? (
-              <p className="mt-6 text-sm text-ink/60">Linkul de administrare este disponibil pentru programări confirmate. Pentru ajutor, contactează cabinetul.</p>
+            {booking.status !== 'confirmed' && booking.status !== 'new' ? (
+              <p className="mt-6 text-sm text-ink/60">Această programare nu mai poate fi modificată.</p>
             ) : (
               <>
                 <h2 className="mt-8 text-lg font-semibold text-ink">Alege un alt interval</h2>

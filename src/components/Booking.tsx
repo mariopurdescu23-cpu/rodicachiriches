@@ -5,6 +5,9 @@ import {
   TIME_SLOTS,
   getDefaultBookingDate,
   getRomaniaToday,
+  createBookingToken,
+  getSavedBookingTokens,
+  saveBookingToken,
   isRomaniaSlotInPast,
   dateToKey,
   formatFullDateLabel,
@@ -46,12 +49,14 @@ export const Booking: React.FC = () => {
   const calendarRef = useRef<HTMLDivElement>(null)
   const [name, setName] = useState('')
   const [phone, setPhone] = useState('')
-  const [email, setEmail] = useState('')
   const [language, setLanguage] = useState<'ro' | 'en'>(lang)
   const [message, setMessage] = useState('')
   const [error, setError] = useState<string | null>(null)
   const [submitting, setSubmitting] = useState(false)
   const [notificationSent, setNotificationSent] = useState(true)
+  const [managementEnabled, setManagementEnabled] = useState(true)
+  const [savedTokens, setSavedTokens] = useState<string[]>(() => getSavedBookingTokens())
+  const [manageToken, setManageToken] = useState<string | null>(null)
   const [now, setNow] = useState(() => new Date())
   const [stage, setStage] = useState<Stage>('form')
 
@@ -135,20 +140,26 @@ export const Booking: React.FC = () => {
     setSubmitting(true)
     setError(null)
 
-    const { error: bookingError, notificationSent: sent } = await createBooking({
+    const token = createBookingToken()
+    const { error: bookingError, notificationSent: sent, managementEnabled: canManage } = await createBooking({
       date: dateKey,
       time: selectedTime,
       name,
       phone,
-      email,
       language: language === 'ro' ? t.booking.langRo : t.booking.langEn,
       message,
-    })
+    }, token)
 
     if (bookingError === 'slot_taken') {
       setError(t.booking.slotTakenRace)
       setSelectedTime(null)
       setBookedTimes((prev) => [...prev, selectedTime])
+      setSubmitting(false)
+      return
+    }
+    if (bookingError === 'invalid') {
+      setError(t.booking.slotBookedNotice)
+      setSelectedTime(null)
       setSubmitting(false)
       return
     }
@@ -160,6 +171,11 @@ export const Booking: React.FC = () => {
 
     setSubmitting(false)
     setNotificationSent(sent !== false)
+    setManagementEnabled(canManage !== false)
+    if (canManage !== false) {
+      setManageToken(token)
+      setSavedTokens(saveBookingToken(token))
+    }
     setStage('success')
   }
 
@@ -176,6 +192,19 @@ export const Booking: React.FC = () => {
             <p className="mt-5 text-[16px] leading-relaxed text-ink/70">{t.booking.text}</p>
           </div>
 
+          {stage === 'form' && savedTokens.length > 0 && (
+            <div className="mt-7 rounded-2xl bg-mist/70 p-5">
+              <p className="text-sm font-semibold text-ink">Programările salvate pe acest dispozitiv</p>
+              <div className="mt-3 flex flex-wrap gap-2">
+                {savedTokens.map((token, index) => (
+                  <a key={token} href={`/gestione-programare?token=${encodeURIComponent(token)}`} className="rounded-full border border-purple/20 bg-white px-4 py-2 text-sm font-medium text-purple hover:bg-purple/5">
+                    Gestionează programarea {savedTokens.length > 1 ? index + 1 : ''}
+                  </a>
+                ))}
+              </div>
+            </div>
+          )}
+
           {stage === 'success' && (
             <div className="mt-10 rounded-3xl bg-mist p-7 md:p-9 text-center animate-fadeUp">
               <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-green/10">
@@ -188,6 +217,8 @@ export const Booking: React.FC = () => {
                 {t.booking.successText}
               </p>
               {!notificationSent && <p className="mx-auto mt-4 max-w-md rounded-xl bg-amber-50 px-4 py-3 text-sm text-amber-800">{t.booking.notificationWarning}</p>}
+              {managementEnabled && manageToken && <a href={`/gestione-programare?token=${encodeURIComponent(manageToken)}`} className="btn-primary mx-auto mt-6 inline-flex">Gestionează sau anulează programarea</a>}
+              {!managementEnabled && <p className="mx-auto mt-4 max-w-md rounded-xl bg-amber-50 px-4 py-3 text-sm text-amber-800">Butonul de anulare devine disponibil după aplicarea actualizării bazei de date.</p>}
             </div>
           )}
 
@@ -293,20 +324,6 @@ export const Booking: React.FC = () => {
                     required
                     value={phone}
                     onChange={(e) => setPhone(e.target.value)}
-                    className="w-full rounded-xl border border-ink/12 px-4 py-3 text-[15px] outline-none transition-colors focus:border-purple"
-                  />
-                </div>
-                <div className="sm:col-span-2">
-                  <label htmlFor="booking-email" className="mb-1.5 block text-sm font-medium text-ink/70">
-                    {t.booking.formEmail}
-                  </label>
-                  <input
-                    id="booking-email"
-                    type="email"
-                    autoComplete="email"
-                    required
-                    value={email}
-                    onChange={(e) => setEmail(e.target.value)}
                     className="w-full rounded-xl border border-ink/12 px-4 py-3 text-[15px] outline-none transition-colors focus:border-purple"
                   />
                 </div>

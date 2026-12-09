@@ -71,7 +71,7 @@ create policy "admin can delete bookings"
 -- ca datele de contact ale altor persoane să nu fie niciodată expuse public.
 revoke select on bookings from anon;
 grant select (date, time, status) on bookings to anon;
-grant insert (date, time, name, phone, email, language, message) on bookings to anon;
+grant insert (date, time, name, phone, language, message, manage_token_hash) on bookings to anon;
 
 -- Contul autentificat (admin) are acces normal, complet, pe toate coloanele.
 grant select, insert, update, delete on bookings to authenticated;

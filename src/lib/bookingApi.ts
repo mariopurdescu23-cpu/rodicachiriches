@@ -1,11 +1,11 @@
 import { supabase } from './supabaseClient'
+import { isRomaniaSlotInPast } from './booking'
 
 export interface BookingPayload {
   date: string
   time: string
   name: string
   phone: string
-  email: string
   language: string
   message: string
 }
@@ -17,7 +17,6 @@ export interface AdminBooking {
   time: string
   name: string
   phone: string
-  email: string | null
   language: string
   message: string | null
   status: 'new' | 'confirmed' | 'cancelled' | 'completed'
@@ -116,41 +115,54 @@ export function subscribeToAllBlockChanges(onChange: () => void) {
 }
 
 /** Creates a new booking request. Fails with a Postgres unique-violation if the slot was just taken by someone else. */
-export async function createBooking(payload: BookingPayload): Promise<{ error: string | null; notificationSent?: boolean }> {
+async function hashToken(token: string): Promise<string> {
+  const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(token))
+  return Array.from(new Uint8Array(digest), (byte) => byte.toString(16).padStart(2, '0')).join('')
+}
+
+export async function createBooking(payload: BookingPayload, token: string): Promise<{ error: string | null; notificationSent?: boolean; managementEnabled?: boolean }> {
+  if (isRomaniaSlotInPast(payload.date, payload.time)) return { error: 'invalid' }
+  const manageTokenHash = await hashToken(token)
   const { data, error } = await supabase.functions.invoke('booking-management', {
-    body: { action: 'create', ...payload },
+    body: { action: 'create', ...payload, manageTokenHash },
   })
   if (error) {
     // Supabase preserves the Edge Function response on context for structured errors.
     try {
       const body = await (error.context as Response).json()
       if (body?.code === 'slot_taken') return { error: 'slot_taken' }
+      if (body?.code === 'invalid') return { error: 'invalid' }
+      if (body?.code && body.code !== 'database_error' && body.code !== 'unknown_action' && body.code !== 'internal_error') {
+        return { error: 'unknown' }
+      }
     } catch { /* use the generic message below */ }
     // Keep booking requests available while the Edge Function is being deployed.
-    // Once available, the function also sends notifications and manages email links.
+    // Once available, the function also sends notifications and stores the management token.
     console.warn('Booking notification function is unavailable; saving the request directly.', error)
     const booking = {
       date: payload.date,
       time: payload.time,
       name: payload.name,
       phone: payload.phone,
-      email: payload.email,
       language: payload.language,
       message: payload.message || null,
+      manage_token_hash: manageTokenHash,
     }
     let result = await supabase.from('bookings').insert(booking)
+    let managementEnabled = true
     if (result.error?.code === '42703' || result.error?.code === '42501') {
-      const { email: _email, ...legacyBooking } = booking
+      const { manage_token_hash: _tokenHash, ...legacyBooking } = booking
       result = await supabase.from('bookings').insert(legacyBooking)
+      managementEnabled = false
     }
     if (result.error?.code === '23505') return { error: 'slot_taken' }
     if (result.error) {
       console.error('createBooking fallback error', result.error)
       return { error: 'unknown' }
     }
-    return { error: null, notificationSent: false }
+    return { error: null, notificationSent: false, managementEnabled }
   }
-  return { error: null, notificationSent: data?.notificationSent !== false }
+  return { error: null, notificationSent: data?.notificationSent !== false, managementEnabled: data?.managementEnabled !== false }
 }
 
 export interface CustomerBooking {
@@ -164,8 +176,13 @@ export async function fetchManagedBooking(token: string): Promise<{ booking: Cus
   const { data, error } = await supabase.functions.invoke('booking-management', {
     body: { action: 'details', token },
   })
-  if (error || !data?.booking) return { booking: null, error: 'not_found' }
-  return { booking: data.booking as CustomerBooking, error: null }
+  if (!error && data?.booking) return { booking: data.booking as CustomerBooking, error: null }
+  const { data: fallback, error: fallbackError } = await supabase.rpc('booking_by_manage_token', {
+    p_manage_token_hash: await hashToken(token),
+  })
+  const booking = Array.isArray(fallback) ? fallback[0] : fallback
+  if (fallbackError || !booking) return { booking: null, error: 'not_found' }
+  return { booking: booking as CustomerBooking, error: null }
 }
 
 export async function manageCustomerBooking(input: {
@@ -178,18 +195,26 @@ export async function manageCustomerBooking(input: {
   if (error) {
     try {
       const body = await (error.context as Response).json()
-      return { error: body?.code ?? 'unknown' }
+      if (body?.code && body.code !== 'unknown_action' && body.code !== 'internal_error') return { error: body.code }
     } catch { /* use the generic message below */ }
-    return { error: 'unknown' }
+    const tokenHash = await hashToken(input.token)
+    const fallback = input.action === 'cancel'
+      ? await supabase.rpc('cancel_booking_by_manage_token', { p_manage_token_hash: tokenHash })
+      : await supabase.rpc('reschedule_booking_by_manage_token', {
+          p_manage_token_hash: tokenHash,
+          p_new_date: input.date,
+          p_new_time: input.time,
+        })
+    if (fallback.error) return { error: 'unknown' }
+    return {
+      booking: fallback.data?.booking as CustomerBooking | undefined,
+      error: fallback.data?.error ?? null,
+      notificationSent: fallback.data?.notificationSent !== false,
+    }
   }
   return { booking: data?.booking as CustomerBooking, error: data?.error ?? null, notificationSent: data?.notificationSent !== false }
 }
 
-export async function sendCustomerManagementEmail(id: string) {
-  return supabase.functions.invoke('booking-management', {
-    body: { action: 'confirm', bookingId: id },
-  })
-}
 
 /** Subscribes to real-time changes for a given date so the availability grid updates live for every visitor. */
 export function subscribeToDateChanges(date: string, onChange: () => void) {

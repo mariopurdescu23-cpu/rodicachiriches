@@ -125,7 +125,6 @@ const dict = {
       cta: 'Programează o ședință',
       formName: 'Nume',
       formPhone: 'Telefon',
-      formEmail: 'E-mail',
       formLanguage: 'Limbă preferată',
       langRo: 'Română',
       langEn: 'Engleză',
@@ -145,8 +144,8 @@ const dict = {
         'Disponibilitatea este partajată, în timp real, între toți vizitatorii site-ului.',
       successTitle: 'Cererea ta a fost înregistrată',
       successText:
-        'Cererea ta a fost trimisă. După confirmare, vei primi un e-mail cu detaliile și opțiunile de reprogramare sau anulare.',
-      notificationWarning: 'Cererea s-a înregistrat, dar notificarea e-mail nu a putut fi trimisă. Te rugăm să ne contactezi telefonic.',
+        'Cererea ta a fost trimisă. Poți gestiona programarea de pe acest dispozitiv folosind butonul de mai jos.',
+      notificationWarning: 'Cererea s-a înregistrat, dar cabinetul nu a putut fi notificat automat. Te rugăm să ne contactezi telefonic.',
     },
     faq: {
       eyebrow: 'Întrebări frecvente',
@@ -312,7 +311,6 @@ const dict = {
       cta: 'Book a session',
       formName: 'Name',
       formPhone: 'Phone',
-      formEmail: 'Email',
       formLanguage: 'Preferred language',
       langRo: 'Romanian',
       langEn: 'English',
@@ -330,8 +328,8 @@ const dict = {
       loadingSlots: 'Loading available times…',
       disclaimer: 'Availability is shared in real time across every visitor to the site.',
       successTitle: 'Your request has been recorded',
-      successText: 'Your request was sent. Once it is confirmed, you will receive an email with the details and options to reschedule or cancel.',
-      notificationWarning: 'Your request was saved, but the email notification could not be sent. Please contact us by phone.',
+      successText: 'Your request was sent. You can manage this booking from this device using the button below.',
+      notificationWarning: 'Your request was saved, but the practice could not be notified automatically. Please contact us by phone.',
     },
     faq: {
       eyebrow: 'Frequently asked questions',

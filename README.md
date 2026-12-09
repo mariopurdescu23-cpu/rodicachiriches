@@ -39,7 +39,7 @@ Site-ul are un **calendar real, partajat între toți vizitatorii**, plus un **p
 ### 1. Creează proiectul Supabase
 
 1. Mergi pe [supabase.com](https://supabase.com), creează un cont gratuit și un proiect nou.
-2. În proiectul nou, mergi la **SQL Editor → New query**, lipește tot conținutul fișierului [`supabase/schema.sql`](supabase/schema.sql) din acest proiect și apasă **Run**. Asta creează tabela de programări și regulile de acces (cine vede ce).
+2. În proiectul nou, mergi la **SQL Editor → New query**, rulează `supabase/schema.sql`, apoi rulează migrarea `supabase/migrations/202612090001_booking_updates.sql`. Acestea creează structura, tokenurile pentru gestionarea programării și actualizările live.
 3. Mergi la **Authentication → Users → Add user** și creează un utilizator cu emailul și parola cu care vrei să te loghezi în panoul de administrare (bifează „Auto Confirm User" ca să nu mai fie nevoie de confirmare prin email).
 4. Mergi la **Project Settings → API** și copiază **Project URL** și **anon public key**.
 
@@ -95,17 +95,17 @@ Conținutul lor e la `src/legal/content.tsx` — text editabil, scris ca un **dr
 
 - Calendarul acceptă și programări în ziua curentă, pentru orele viitoare din fusul orar `Europe/Bucharest`.
 - Panoul de administrare se actualizează prin Supabase Realtime și verifică periodic dacă au apărut schimbări.
-- La trimiterea unei solicitări se cere e-mailul clientului. După confirmarea programării, clientul primește un link securizat pentru reprogramare sau anulare.
-- Pentru e-mailuri automate este folosit Resend. Configurează în Supabase secrets `RESEND_API_KEY`, `BOOKING_FROM_EMAIL` (expeditor verificat), `ADMIN_NOTIFICATION_EMAIL` și `SITE_URL`.
+- Tokenul securizat al programării se salvează pe dispozitivul folosit la rezervare. Clientul poate reveni pe site de pe acel dispozitiv și poate reprograma sau anula din butonul afișat.
+- Pentru notificările trimise cabinetului la programare, reprogramare sau anulare este folosit Resend. Configurează în Supabase secrets `RESEND_API_KEY`, `BOOKING_FROM_EMAIL` (expeditor verificat) și `ADMIN_NOTIFICATION_EMAIL`.
 
 Pentru proiectul Supabase existent, aplică migrarea `supabase/migrations/202612090001_booking_updates.sql`, apoi publică funcția:
 
 ```bash
 supabase functions deploy booking-management
-supabase secrets set RESEND_API_KEY=... BOOKING_FROM_EMAIL=... ADMIN_NOTIFICATION_EMAIL=... SITE_URL=...
+supabase secrets set RESEND_API_KEY=... BOOKING_FROM_EMAIL=... ADMIN_NOTIFICATION_EMAIL=...
 ```
 
-Funcția folosește `SUPABASE_URL`, `SUPABASE_ANON_KEY` și `SUPABASE_SERVICE_ROLE_KEY` furnizate de Supabase. Nu adăuga cheia service-role în Vercel sau în codul public.
+Funcția folosește `SUPABASE_URL` și `SUPABASE_SERVICE_ROLE_KEY` furnizate de Supabase. Nu adăuga cheia service-role în Vercel sau în codul public. Tokenurile pentru butonul clientului se salvează doar pe dispozitivul folosit la programare; migrarea permite administrarea lor securizată.
 
 ## Design
 
