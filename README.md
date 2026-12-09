@@ -91,6 +91,22 @@ Site-ul include trei pagini, accesibile din footer și legate între ele printr-
 
 Conținutul lor e la `src/legal/content.tsx` — text editabil, scris ca un **draft general**, gândit special pentru un cabinet de psihologie online (menționează secretul profesional, ce date sunt colectate prin formulare, unde sunt găzduite — Supabase, în UE — și drepturile GDPR ale vizitatorilor). Nu este o consultanță juridică personalizată: recomand o verificare de către un avocat/consultant specializat în protecția datelor înainte de lansare, mai ales din cauza naturii sensibile a datelor gestionate de un cabinet de psihologie (categorie specială de date, conform GDPR).
 
+## Actualizări pentru programări
+
+- Calendarul acceptă și programări în ziua curentă, pentru orele viitoare din fusul orar `Europe/Bucharest`.
+- Panoul de administrare se actualizează prin Supabase Realtime și verifică periodic dacă au apărut schimbări.
+- La trimiterea unei solicitări se cere e-mailul clientului. După confirmarea programării, clientul primește un link securizat pentru reprogramare sau anulare.
+- Pentru e-mailuri automate este folosit Resend. Configurează în Supabase secrets `RESEND_API_KEY`, `BOOKING_FROM_EMAIL` (expeditor verificat), `ADMIN_NOTIFICATION_EMAIL` și `SITE_URL`.
+
+Pentru proiectul Supabase existent, aplică migrarea `supabase/migrations/202612090001_booking_updates.sql`, apoi publică funcția:
+
+```bash
+supabase functions deploy booking-management
+supabase secrets set RESEND_API_KEY=... BOOKING_FROM_EMAIL=... ADMIN_NOTIFICATION_EMAIL=... SITE_URL=...
+```
+
+Funcția folosește `SUPABASE_URL`, `SUPABASE_ANON_KEY` și `SUPABASE_SERVICE_ROLE_KEY` furnizate de Supabase. Nu adăuga cheia service-role în Vercel sau în codul public.
+
 ## Design
 
 - Paletă: mov `#7A32A7` / `#8F5CAF`, verde `#689F25`, teal `#31728B`, text `#170633`, fundal discret `#F6F0F9`

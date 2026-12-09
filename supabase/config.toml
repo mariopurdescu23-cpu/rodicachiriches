@@ -1,0 +1,2 @@
+[functions.booking-management]
+verify_jwt = false

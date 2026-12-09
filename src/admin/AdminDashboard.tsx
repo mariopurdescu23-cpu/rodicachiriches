@@ -7,8 +7,10 @@ import {
   updateBookingNotes,
   deleteBooking,
   subscribeToAllChanges,
+  sendCustomerManagementEmail,
 } from '../lib/bookingApi'
 import { AdminAvailability } from './AdminAvailability'
+import { formatDateKeyLabel } from '../lib/booking'
 
 const STATUS_LABEL: Record<AdminBooking['status'], string> = {
   new: 'Nouă',
@@ -38,6 +40,7 @@ export const AdminDashboard: React.FC<{ email: string }> = ({ email }) => {
   const [loading, setLoading] = useState(true)
   const [filter, setFilter] = useState<'all' | AdminBooking['status']>('all')
   const [noteDrafts, setNoteDrafts] = useState<Record<string, string>>({})
+  const [notice, setNotice] = useState<string | null>(null)
 
   const refresh = () => {
     fetchAllBookings().then((data) => {
@@ -49,7 +52,11 @@ export const AdminDashboard: React.FC<{ email: string }> = ({ email }) => {
   useEffect(() => {
     refresh()
     const unsubscribe = subscribeToAllChanges(refresh)
-    return unsubscribe
+    const timer = window.setInterval(refresh, 20_000)
+    return () => {
+      unsubscribe()
+      window.clearInterval(timer)
+    }
   }, [])
 
   const visible = useMemo(
@@ -58,7 +65,20 @@ export const AdminDashboard: React.FC<{ email: string }> = ({ email }) => {
   )
 
   const handleStatus = async (id: string, status: AdminBooking['status']) => {
-    await updateBookingStatus(id, status)
+    const { error } = await updateBookingStatus(id, status)
+    if (error) {
+      setNotice('Nu am putut actualiza programarea. Încearcă din nou.')
+      return
+    }
+    if (status === 'confirmed') await handleSendManagementEmail(id)
+    refresh()
+  }
+
+  const handleSendManagementEmail = async (id: string) => {
+    const { error } = await sendCustomerManagementEmail(id)
+    setNotice(error
+      ? 'Programarea a fost salvată, dar e-mailul nu a putut fi trimis. Verifică setările de e-mail.'
+      : 'E-mailul cu linkul de reprogramare a fost trimis clientului.')
   }
 
   const handleSaveNotes = async (id: string) => {
@@ -115,6 +135,7 @@ export const AdminDashboard: React.FC<{ email: string }> = ({ email }) => {
 
         {view === 'bookings' && (
           <>
+            {notice && <p role="status" className="mb-5 rounded-xl bg-purple/5 px-4 py-3 text-sm text-purple">{notice}</p>}
             <div className="flex flex-wrap gap-2">
               {FILTERS.map((f) => (
                 <button
@@ -153,12 +174,7 @@ export const AdminDashboard: React.FC<{ email: string }> = ({ email }) => {
                           </span>
                         </div>
                         <p className="mt-1 text-sm text-ink/60">
-                          {new Date(b.date).toLocaleDateString('ro-RO', {
-                            weekday: 'long',
-                            day: 'numeric',
-                            month: 'long',
-                          })}{' '}
-                          · {b.time} · {b.language}
+                          {formatDateKeyLabel(b.date)} · {b.time} · ora României · {b.language}
                         </p>
                       </div>
 
@@ -187,6 +203,14 @@ export const AdminDashboard: React.FC<{ email: string }> = ({ email }) => {
                             Anulează (eliberează ora)
                           </button>
                         )}
+                        {b.status === 'confirmed' && b.email && (
+                          <button
+                            onClick={() => handleSendManagementEmail(b.id)}
+                            className="rounded-full border border-purple/20 px-3.5 py-1.5 text-xs font-semibold text-purple transition-colors hover:bg-purple/5"
+                          >
+                            Trimite link clientului
+                          </button>
+                        )}
                         <button
                           onClick={() => handleDelete(b.id)}
                           className="rounded-full px-3.5 py-1.5 text-xs font-semibold text-purple/70 transition-colors hover:bg-purple/10"
@@ -200,6 +224,7 @@ export const AdminDashboard: React.FC<{ email: string }> = ({ email }) => {
                       <a href={`tel:${b.phone}`} className="text-ink/70 hover:text-purple">
                         📞 {b.phone}
                       </a>
+                      {b.email && <a href={`mailto:${b.email}`} className="text-ink/70 hover:text-purple">{b.email}</a>}
                       {b.message && <p className="text-ink/60 sm:col-span-2">„{b.message}"</p>}
                     </div>
 

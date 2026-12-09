@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react'
-import { TIME_SLOTS, nextBusinessDays, dateToKey, formatFullDateLabel } from '../lib/booking'
+import { TIME_SLOTS, getRomaniaToday, dateToKey, formatFullDateLabel } from '../lib/booking'
 import {
   AvailabilityBlock,
   fetchBookedTimes,
@@ -25,7 +25,7 @@ function describeError(err: unknown): string {
 
 export const AdminAvailability: React.FC = () => {
   const today = useMemo(() => {
-    const d = new Date()
+    const d = getRomaniaToday()
     d.setHours(0, 0, 0, 0)
     return d
   }, [])
@@ -35,7 +35,7 @@ export const AdminAvailability: React.FC = () => {
     return d
   }, [today])
 
-  const [selectedDate, setSelectedDate] = useState<Date>(() => nextBusinessDays(1)[0])
+  const [selectedDate, setSelectedDate] = useState<Date>(() => getRomaniaToday())
   const [pendingDate, setPendingDate] = useState<Date | null>(null)
   const [calendarOpen, setCalendarOpen] = useState(false)
   const [blocks, setBlocks] = useState<AvailabilityBlock[]>([])
@@ -138,6 +138,7 @@ export const AdminAvailability: React.FC = () => {
             </svg>
             {formatFullDateLabel(selectedDate, 'ro-RO')}
           </button>
+          <p className="mt-2 text-xs text-ink/40">Orele sunt afișate în fusul orar al României.</p>
 
           {calendarOpen && (
             <div className="absolute right-0 z-20 mt-2 w-[320px] space-y-3">

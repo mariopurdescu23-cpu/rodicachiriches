@@ -1,7 +1,14 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react'
 import { useLang } from '../i18n'
 import { useReveal } from '../hooks/useReveal'
-import { TIME_SLOTS, nextBusinessDays, dateToKey, formatFullDateLabel } from '../lib/booking'
+import {
+  TIME_SLOTS,
+  getDefaultBookingDate,
+  getRomaniaToday,
+  isRomaniaSlotInPast,
+  dateToKey,
+  formatFullDateLabel,
+} from '../lib/booking'
 import {
   fetchBookedTimes,
   fetchBlockedTimes,
@@ -19,12 +26,11 @@ export const Booking: React.FC = () => {
   const ref = useReveal<HTMLDivElement>()
 
   const locale = lang === 'ro' ? 'ro-RO' : 'en-GB'
-  const defaultDate = useMemo(() => nextBusinessDays(1)[0], [])
+  const defaultDate = useMemo(() => getDefaultBookingDate(), [])
   const { minDate, maxDate } = useMemo(() => {
-    const today = new Date()
-    today.setHours(0, 0, 0, 0)
+    const today = getRomaniaToday()
     const min = new Date(today)
-    min.setDate(today.getDate() + 1)
+    min.setHours(0, 0, 0, 0)
     const max = new Date(today)
     max.setFullYear(today.getFullYear() + 1)
     return { minDate: min, maxDate: max }
@@ -40,13 +46,21 @@ export const Booking: React.FC = () => {
   const calendarRef = useRef<HTMLDivElement>(null)
   const [name, setName] = useState('')
   const [phone, setPhone] = useState('')
+  const [email, setEmail] = useState('')
   const [language, setLanguage] = useState<'ro' | 'en'>(lang)
   const [message, setMessage] = useState('')
   const [error, setError] = useState<string | null>(null)
   const [submitting, setSubmitting] = useState(false)
+  const [notificationSent, setNotificationSent] = useState(true)
+  const [now, setNow] = useState(() => new Date())
   const [stage, setStage] = useState<Stage>('form')
 
   const dateKey = dateToKey(selectedDate)
+
+  useEffect(() => {
+    const timer = window.setInterval(() => setNow(new Date()), 30_000)
+    return () => window.clearInterval(timer)
+  }, [])
 
   // Live, shared availability: fetch on date change, then stay in sync via realtime updates
   // so a slot someone else just booked — or one the practitioner just blocked — disappears
@@ -101,7 +115,7 @@ export const Booking: React.FC = () => {
   }
 
   const handlePickTime = (time: string) => {
-    if (unavailableTimes.includes(time)) return
+    if (unavailableTimes.includes(time) || isRomaniaSlotInPast(dateKey, time, now)) return
     setSelectedTime(time)
     setError(null)
   }
@@ -112,7 +126,7 @@ export const Booking: React.FC = () => {
       setError(t.booking.noTimeSelected)
       return
     }
-    if (unavailableTimes.includes(selectedTime)) {
+    if (unavailableTimes.includes(selectedTime) || isRomaniaSlotInPast(dateKey, selectedTime)) {
       setError(t.booking.slotBookedNotice)
       setSelectedTime(null)
       return
@@ -121,11 +135,12 @@ export const Booking: React.FC = () => {
     setSubmitting(true)
     setError(null)
 
-    const { error: bookingError } = await createBooking({
+    const { error: bookingError, notificationSent: sent } = await createBooking({
       date: dateKey,
       time: selectedTime,
       name,
       phone,
+      email,
       language: language === 'ro' ? t.booking.langRo : t.booking.langEn,
       message,
     })
@@ -144,6 +159,7 @@ export const Booking: React.FC = () => {
     }
 
     setSubmitting(false)
+    setNotificationSent(sent !== false)
     setStage('success')
   }
 
@@ -171,6 +187,7 @@ export const Booking: React.FC = () => {
               <p className="mx-auto mt-3 max-w-md text-[15px] leading-relaxed text-ink/65">
                 {t.booking.successText}
               </p>
+              {!notificationSent && <p className="mx-auto mt-4 max-w-md rounded-xl bg-amber-50 px-4 py-3 text-sm text-amber-800">{t.booking.notificationWarning}</p>}
             </div>
           )}
 
@@ -219,6 +236,7 @@ export const Booking: React.FC = () => {
               {/* Time slots */}
               <div>
                 <label className="mb-3 block text-sm font-semibold text-ink/70">{t.booking.formTime}</label>
+                <p className="mb-3 text-xs text-ink/40">{t.booking.timezoneLabel}</p>
                 {loadingSlots ? (
                   <p className="text-sm text-ink/40">{t.booking.loadingSlots}</p>
                 ) : dayFullyBlocked ? (
@@ -226,7 +244,7 @@ export const Booking: React.FC = () => {
                 ) : (
                   <div className="grid grid-cols-4 gap-2.5 sm:grid-cols-4">
                     {TIME_SLOTS.map((time) => {
-                      const booked = unavailableTimes.includes(time)
+                      const booked = unavailableTimes.includes(time) || isRomaniaSlotInPast(dateKey, time, now)
                       const isSelected = selectedTime === time
                       return (
                         <button
@@ -275,6 +293,20 @@ export const Booking: React.FC = () => {
                     required
                     value={phone}
                     onChange={(e) => setPhone(e.target.value)}
+                    className="w-full rounded-xl border border-ink/12 px-4 py-3 text-[15px] outline-none transition-colors focus:border-purple"
+                  />
+                </div>
+                <div className="sm:col-span-2">
+                  <label htmlFor="booking-email" className="mb-1.5 block text-sm font-medium text-ink/70">
+                    {t.booking.formEmail}
+                  </label>
+                  <input
+                    id="booking-email"
+                    type="email"
+                    autoComplete="email"
+                    required
+                    value={email}
+                    onChange={(e) => setEmail(e.target.value)}
                     className="w-full rounded-xl border border-ink/12 px-4 py-3 text-[15px] outline-none transition-colors focus:border-purple"
                   />
                 </div>

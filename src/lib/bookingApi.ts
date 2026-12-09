@@ -5,6 +5,7 @@ export interface BookingPayload {
   time: string
   name: string
   phone: string
+  email: string
   language: string
   message: string
 }
@@ -16,6 +17,7 @@ export interface AdminBooking {
   time: string
   name: string
   phone: string
+  email: string | null
   language: string
   message: string | null
   status: 'new' | 'confirmed' | 'cancelled' | 'completed'
@@ -114,25 +116,79 @@ export function subscribeToAllBlockChanges(onChange: () => void) {
 }
 
 /** Creates a new booking request. Fails with a Postgres unique-violation if the slot was just taken by someone else. */
-export async function createBooking(payload: BookingPayload): Promise<{ error: string | null }> {
-  const { error } = await supabase.from('bookings').insert({
-    date: payload.date,
-    time: payload.time,
-    name: payload.name,
-    phone: payload.phone,
-    language: payload.language,
-    message: payload.message || null,
+export async function createBooking(payload: BookingPayload): Promise<{ error: string | null; notificationSent?: boolean }> {
+  const { data, error } = await supabase.functions.invoke('booking-management', {
+    body: { action: 'create', ...payload },
   })
-
   if (error) {
-    if (error.code === '23505') {
-      return { error: 'slot_taken' }
+    // Supabase preserves the Edge Function response on context for structured errors.
+    try {
+      const body = await (error.context as Response).json()
+      if (body?.code === 'slot_taken') return { error: 'slot_taken' }
+    } catch { /* use the generic message below */ }
+    // Keep booking requests available while the Edge Function is being deployed.
+    // Once available, the function also sends notifications and manages email links.
+    console.warn('Booking notification function is unavailable; saving the request directly.', error)
+    const booking = {
+      date: payload.date,
+      time: payload.time,
+      name: payload.name,
+      phone: payload.phone,
+      email: payload.email,
+      language: payload.language,
+      message: payload.message || null,
     }
-    // eslint-disable-next-line no-console
-    console.error('createBooking error', error)
+    let result = await supabase.from('bookings').insert(booking)
+    if (result.error?.code === '42703' || result.error?.code === '42501') {
+      const { email: _email, ...legacyBooking } = booking
+      result = await supabase.from('bookings').insert(legacyBooking)
+    }
+    if (result.error?.code === '23505') return { error: 'slot_taken' }
+    if (result.error) {
+      console.error('createBooking fallback error', result.error)
+      return { error: 'unknown' }
+    }
+    return { error: null, notificationSent: false }
+  }
+  return { error: null, notificationSent: data?.notificationSent !== false }
+}
+
+export interface CustomerBooking {
+  name: string
+  date: string
+  time: string
+  status: string
+}
+
+export async function fetchManagedBooking(token: string): Promise<{ booking: CustomerBooking | null; error: string | null }> {
+  const { data, error } = await supabase.functions.invoke('booking-management', {
+    body: { action: 'details', token },
+  })
+  if (error || !data?.booking) return { booking: null, error: 'not_found' }
+  return { booking: data.booking as CustomerBooking, error: null }
+}
+
+export async function manageCustomerBooking(input: {
+  token: string
+  action: 'reschedule' | 'cancel'
+  date?: string
+  time?: string
+}): Promise<{ booking?: CustomerBooking; error: string | null; notificationSent?: boolean }> {
+  const { data, error } = await supabase.functions.invoke('booking-management', { body: input })
+  if (error) {
+    try {
+      const body = await (error.context as Response).json()
+      return { error: body?.code ?? 'unknown' }
+    } catch { /* use the generic message below */ }
     return { error: 'unknown' }
   }
-  return { error: null }
+  return { booking: data?.booking as CustomerBooking, error: data?.error ?? null, notificationSent: data?.notificationSent !== false }
+}
+
+export async function sendCustomerManagementEmail(id: string) {
+  return supabase.functions.invoke('booking-management', {
+    body: { action: 'confirm', bookingId: id },
+  })
 }
 
 /** Subscribes to real-time changes for a given date so the availability grid updates live for every visitor. */

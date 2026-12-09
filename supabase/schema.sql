@@ -10,8 +10,10 @@ create table if not exists bookings (
   time text not null,
   name text not null,
   phone text not null,
+  email text,
   language text not null,
   message text,
+  manage_token_hash text,
   status text not null default 'new' check (status in ('new', 'confirmed', 'cancelled', 'completed')),
   notes text
 );
@@ -21,6 +23,10 @@ create table if not exists bookings (
 create unique index if not exists bookings_active_slot_unique
   on bookings (date, time)
   where status <> 'cancelled';
+
+create unique index if not exists bookings_manage_token_hash_unique
+  on bookings (manage_token_hash)
+  where manage_token_hash is not null;
 
 alter table bookings enable row level security;
 
@@ -65,7 +71,7 @@ create policy "admin can delete bookings"
 -- ca datele de contact ale altor persoane să nu fie niciodată expuse public.
 revoke select on bookings from anon;
 grant select (date, time, status) on bookings to anon;
-grant insert (date, time, name, phone, language, message) on bookings to anon;
+grant insert (date, time, name, phone, email, language, message) on bookings to anon;
 
 -- Contul autentificat (admin) are acces normal, complet, pe toate coloanele.
 grant select, insert, update, delete on bookings to authenticated;
@@ -109,3 +115,20 @@ create policy "admin can manage blocks"
 revoke select on availability_blocks from anon;
 grant select (date, time) on availability_blocks to anon;
 grant select, insert, update, delete on availability_blocks to authenticated;
+
+-- Active calendar and admin views update live when either table changes.
+do $$
+begin
+  if not exists (
+    select 1 from pg_publication_tables
+    where pubname = 'supabase_realtime' and schemaname = 'public' and tablename = 'bookings'
+  ) then
+    alter publication supabase_realtime add table public.bookings;
+  end if;
+  if not exists (
+    select 1 from pg_publication_tables
+    where pubname = 'supabase_realtime' and schemaname = 'public' and tablename = 'availability_blocks'
+  ) then
+    alter publication supabase_realtime add table public.availability_blocks;
+  end if;
+end $$;

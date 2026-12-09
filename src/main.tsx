@@ -3,12 +3,14 @@ import ReactDOM from 'react-dom/client'
 import App from './App'
 import AdminApp from './admin/AdminApp'
 import { LegalPage } from './legal/LegalPage'
+import ManageBooking from './components/ManageBooking'
 import './index.css'
 
 const path = window.location.pathname
 
 function resolveRoute() {
   if (path.startsWith('/admin')) return <AdminApp />
+  if (path.startsWith('/gestione-programare')) return <ManageBooking />
   if (path.startsWith('/termeni-si-conditii')) return <LegalPage slug="terms" />
   if (path.startsWith('/politica-de-confidentialitate')) return <LegalPage slug="privacy" />
   if (path.startsWith('/politica-cookie-uri')) return <LegalPage slug="cookies" />

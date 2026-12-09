@@ -53,7 +53,7 @@ export const LEGAL_PAGES: Record<LegalSlug, { title: string; body: React.ReactNo
         <P>
           Conținutul discuțiilor din ședințe este protejat de secretul profesional, conform Codului deontologic al
           profesiei de psiholog. Detalii despre modul în care sunt gestionate datele transmise prin site (nume,
-          telefon, mesaje) găsiți în{' '}
+          telefon, e-mail, mesaje și datele programării) găsiți în{' '}
           <a href="/politica-de-confidentialitate" className="text-purple underline underline-offset-2">
             Politica de confidențialitate
           </a>
@@ -62,8 +62,8 @@ export const LEGAL_PAGES: Record<LegalSlug, { title: string; body: React.ReactNo
 
         <H2>4. Programări și anulări</H2>
         <P>
-          Programările se pot face prin formularul de pe site. Vă rugăm să anunțați din timp orice anulare sau
-          reprogramare, telefonic sau prin WhatsApp, la numerele afișate în secțiunea de contact.
+          Programările se pot face prin formularul de pe site. După confirmare, puteți folosi linkul primit prin
+          e-mail pentru reprogramare sau anulare. Ne puteți contacta și telefonic sau prin WhatsApp.
         </P>
 
         <H2>5. Proprietate intelectuală</H2>
@@ -119,7 +119,7 @@ export const LEGAL_PAGES: Record<LegalSlug, { title: string; body: React.ReactNo
         <Ul>
           <li>Nume</li>
           <li>Număr de telefon</li>
-          <li>Adresă de email (dacă este folosit formularul de contact)</li>
+          <li>Adresă de e-mail (pentru solicitările de programare și, dacă este folosit, formularul de contact)</li>
           <li>Limba preferată pentru ședință</li>
           <li>Data și ora solicitate pentru programare</li>
           <li>Orice mesaj sau context transmis voluntar în formular</li>
@@ -131,8 +131,9 @@ export const LEGAL_PAGES: Record<LegalSlug, { title: string; body: React.ReactNo
 
         <H2>3. Scopul colectării</H2>
         <P>
-          Datele sunt folosite exclusiv pentru a răspunde solicitărilor dumneavoastră: a confirma o programare, a
-          vă contacta în legătură cu o ședință sau a răspunde unui mesaj transmis prin formularul de contact.
+          Datele sunt folosite exclusiv pentru a răspunde solicitărilor dumneavoastră: a confirma, reprograma sau
+          anula o ședință, a vă trimite notificări despre programare și a răspunde unui mesaj transmis prin
+          formularul de contact.
         </P>
 
         <H2>4. Temeiul legal</H2>
@@ -143,7 +144,7 @@ export const LEGAL_PAGES: Record<LegalSlug, { title: string; body: React.ReactNo
         </P>
 
         <H2>5. Cui sunt transmise datele</H2>
-        <P>Datele transmise prin formularul de programare sunt stocate într-o bază de date securizată, găzduită de furnizorul de servicii cloud Supabase, pe servere din Uniunea Europeană. Nu vindem și nu partajăm datele dumneavoastră cu terți în scopuri de marketing.</P>
+        <P>Datele transmise prin formularul de programare sunt stocate într-o bază de date securizată, găzduită de furnizorul de servicii cloud Supabase. Adresa de e-mail și notificările legate de programare sunt procesate prin serviciul de transmitere a e-mailurilor Resend. Nu vindem și nu partajăm datele dumneavoastră cu terți în scopuri de marketing.</P>
         <P>
           Dacă alegeți să comunicați prin WhatsApp, mesajele transmise sunt supuse politicii de confidențialitate a
           Meta/WhatsApp, asupra căreia nu avem control.
