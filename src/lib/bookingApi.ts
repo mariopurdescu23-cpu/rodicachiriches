@@ -132,11 +132,8 @@ export async function createBooking(payload: BookingPayload, token: string): Pro
       const body = await (error.context as Response).json()
       if (body?.code === 'slot_taken') return { error: 'slot_taken' }
       if (body?.code === 'invalid') return { error: 'invalid' }
-      if (body?.code && body.code !== 'database_error' && body.code !== 'unknown_action' && body.code !== 'internal_error') {
-        return { error: 'unknown' }
-      }
     } catch { /* use the generic message below */ }
-    // Keep booking requests available while the Edge Function is being deployed.
+    // Keep booking requests available when the Edge Function is missing or unavailable.
     // Once available, the function also sends notifications and stores the management token.
     console.warn('Booking notification function is unavailable; saving the request directly.', error)
     const booking = {
