@@ -147,7 +147,9 @@ export async function createBooking(payload: BookingPayload, token: string): Pro
     }
     let result = await supabase.from('bookings').insert(booking)
     let managementEnabled = true
-    if (result.error?.code === '42703' || result.error?.code === '42501') {
+    // PostgREST reports an unknown column as PGRST204 (rather than the
+    // underlying Postgres 42703), so retry without the optional management token.
+    if (result.error?.code === '42703' || result.error?.code === '42501' || result.error?.code === 'PGRST204') {
       const { manage_token_hash: _tokenHash, ...legacyBooking } = booking
       result = await supabase.from('bookings').insert(legacyBooking)
       managementEnabled = false
